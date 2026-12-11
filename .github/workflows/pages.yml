@@ -3,7 +3,7 @@ name: pages
 # Build the site from source and publish it to GitHub Pages.
 on:
   push:
-    branches: [ index-search ]
+    branches: [ master ]
   workflow_dispatch:
 
 permissions:
