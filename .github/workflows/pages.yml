@@ -1,0 +1,59 @@
+name: pages
+
+# Build the site from source and publish it to GitHub Pages.
+on:
+  push:
+    branches: [ index-search ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - name: Generate site
+      run: tools/generate _site
+
+    # Example pages are generated without a file extension. GitHub Pages
+    # would serve them as downloads, so give them an .html extension;
+    # Pages maps /hello-world to hello-world.html, keeping links working.
+    - name: Add .html extension to example pages
+      run: |
+        cd _site
+        for f in *; do
+          case "$f" in
+            *.*) ;;
+            *) mv "$f" "$f.html" ;;
+          esac
+        done
+
+    - uses: actions/configure-pages@v5
+
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@v4
