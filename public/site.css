@@ -91,6 +91,28 @@ div#intro p {
 div#intro ul {
   padding-top: 20px;
 }
+div#search {
+  padding-top: 20px;
+}
+div#search input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 16px;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  background: #ffffff;
+  color: inherit;
+}
+div#intro p#search-status {
+  padding-top: 8px;
+  font-size: 75%;
+  color: #808080;
+}
+p#search-status:empty {
+  display: none;
+}
 table td {
   border: 0;
   outline: 0;
@@ -202,6 +224,13 @@ body .c1 { color: #808080 }  /* Comment.Single */
   }
   td.code {
     background: #282828;
+  }
+  div#search input {
+    background: #282828;
+    border-color: #4a4a4a;
+  }
+  div#intro p#search-status {
+    color: #898e98;
   }
 
  

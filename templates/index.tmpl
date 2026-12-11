@@ -31,11 +31,64 @@
         version if something isn't working.
       </p>
 
-      <ul>
+      <div id="search">
+        <input type="search" id="search-input" placeholder="Search examples (e.g. NewScanner)"
+               aria-label="Search examples" autocomplete="off" spellcheck="false">
+        <p id="search-status" aria-live="polite"></p>
+      </div>
+
+      <ul id="examples">
       {{range .}}
-        <li><a href="{{.ID}}">{{.Name}}</a></li>
+        <li data-search="{{.SearchText}}"><a href="{{.ID}}">{{.Name}}</a></li>
       {{end}}
       </ul>
+      <script>
+        (function() {
+          var input = document.getElementById('search-input');
+          var status = document.getElementById('search-status');
+          var items = document.querySelectorAll('#examples li');
+
+          // An example matches when every query term is a substring of
+          // the example's name or of a word in its source.
+          function filter() {
+            var terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+            var shown = 0;
+            for (var i = 0; i < items.length; i++) {
+              var li = items[i];
+              var name = li.textContent.toLowerCase();
+              var text = li.getAttribute('data-search');
+              var match = terms.every(function(t) {
+                return name.indexOf(t) !== -1 || text.indexOf(t) !== -1;
+              });
+              li.hidden = !match;
+              if (match) shown++;
+            }
+            status.textContent = terms.length === 0 ? '' :
+              shown === 0 ? 'No examples found.' :
+              shown + (shown === 1 ? ' example' : ' examples') + ' found.';
+          }
+
+          input.addEventListener('input', filter);
+          input.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+              input.value = '';
+              filter();
+            } else if (e.key === 'Enter') {
+              var first = document.querySelector('#examples li:not([hidden]) a');
+              if (first) window.location.href = first.getAttribute('href');
+            }
+          });
+          // Press "/" anywhere on the page to jump to the search box.
+          document.addEventListener('keydown', function(e) {
+            if (e.key === '/' && document.activeElement !== input) {
+              e.preventDefault();
+              input.focus();
+            }
+          });
+          // Restore filtering when the browser refills the box (e.g. on "back").
+          filter();
+        })();
+      </script>
 {{ template "footer" }}
     </div>
   </body>

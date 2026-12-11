@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"text/template"
 
@@ -97,6 +98,37 @@ func debug(msg string) {
 
 var docsPat = regexp.MustCompile(`^(\s*(\/\/|#)\s|\s*\/\/$)`)
 var dashPat = regexp.MustCompile(`\-+`)
+var wordPat = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*`)
+
+// searchText builds a compact, deterministic list of the unique
+// (lowercased) words found in an example's name and source files. It's
+// embedded in the index page so examples can be filtered client-side.
+// Dotted names like "bufio.NewScanner" are kept whole and also split
+// into their parts.
+func searchText(name string, sources []string) string {
+	seen := map[string]bool{}
+	add := func(w string) {
+		if len(w) > 1 {
+			seen[strings.ToLower(w)] = true
+		}
+	}
+	for _, src := range append([]string{name}, sources...) {
+		for _, w := range wordPat.FindAllString(src, -1) {
+			add(w)
+			if strings.Contains(w, ".") {
+				for _, part := range strings.Split(w, ".") {
+					add(part)
+				}
+			}
+		}
+	}
+	words := make([]string, 0, len(seen))
+	for w := range seen {
+		words = append(words, w)
+	}
+	sort.Strings(words)
+	return strings.Join(words, " ")
+}
 
 // Seg is a segment of an example
 type Seg struct {
@@ -110,6 +142,7 @@ type Example struct {
 	ID, Name                    string
 	GoCode, GoCodeHash, URLHash string
 	Segs                        [][]*Seg
+	SearchText                  string
 	PrevExample                 *Example
 	NextExample                 *Example
 }
@@ -262,11 +295,13 @@ func parseExamples() []*Example {
 		example.ID = exampleID
 		example.Segs = make([][]*Seg, 0)
 		sourcePaths := mustGlob("examples/" + exampleID + "/*")
+		var sources []string
 		for _, sourcePath := range sourcePaths {
 			if !isDir(sourcePath) {
 				if strings.HasSuffix(sourcePath, ".hash") {
 					example.GoCodeHash, example.URLHash = parseHashFile(sourcePath)
 				} else {
+					sources = append(sources, mustReadFile(sourcePath))
 					sourceSegs, filecontents := parseAndRenderSegs(sourcePath)
 					if filecontents != "" {
 						example.GoCode = filecontents
@@ -275,6 +310,7 @@ func parseExamples() []*Example {
 				}
 			}
 		}
+		example.SearchText = searchText(exampleName, sources)
 		newCodeHash := sha1Sum(example.GoCode)
 		if example.GoCodeHash != newCodeHash {
 			example.URLHash = resetURLHashFile(newCodeHash, example.GoCode, "examples/"+example.ID+"/"+example.ID+".hash")
